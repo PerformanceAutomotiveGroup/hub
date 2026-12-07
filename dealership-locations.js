@@ -7,9 +7,21 @@ if (!url) return '';
 if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('//')) {
 return url;
 }
-// Remove leading slash if present and append to GitHub base
 const cleanPath = url.replace(/^\/+/, '');
 return GITHUB_ASSETS_BASE + cleanPath;
+}
+
+function setDealerLoading(isLoading) {
+const loader = document.getElementById('dealer-results-loader');
+const resultsList = document.getElementById('dealer-results-list');
+
+if (loader) {
+loader.classList.toggle('is-hidden', !isLoading);
+loader.style.display = isLoading ? 'flex' : 'none';
+}
+if (resultsList) {
+resultsList.setAttribute('aria-busy', String(isLoading));
+}
 }
 
 let locations = [];
@@ -36,11 +48,13 @@ return (R * c).toFixed(1);
 // Global toggle functions
 window.toggleSidebar = function() {
 const sidebar = document.getElementById('dealer-sidebar');
+const toggleBtn = document.getElementById('sidebar-toggle');
 const label = document.getElementById('toggle-label');
 if (!sidebar) return;
 
 const isCollapsed = sidebar.classList.toggle('collapsed');
 if (label) label.innerText = isCollapsed ? 'View Listings' : 'View Map';
+if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(!isCollapsed));
 
 if (map) {
 setTimeout(() => google.maps.event.trigger(map, 'resize'), 320);
@@ -49,7 +63,11 @@ setTimeout(() => google.maps.event.trigger(map, 'resize'), 320);
 
 window.toggleBrandFlyout = function() {
 const flyout = document.getElementById('brand-flyout-panel');
-if (flyout) flyout.classList.toggle('open');
+const flyoutBtn = document.querySelector('.banner-brand-flyout-btn');
+if (flyout) {
+const isOpen = flyout.classList.toggle('open');
+if (flyoutBtn) flyoutBtn.setAttribute('aria-expanded', String(isOpen));
+}
 };
 
 window.resetAllFilters = function() {
@@ -65,7 +83,9 @@ if (nearMeBtn) nearMeBtn.classList.remove('active');
 
 currentFacilityType = 'all';
 document.querySelectorAll('.seg-btn').forEach(btn => {
-btn.classList.toggle('active', btn.dataset.type === 'all');
+const isAll = btn.dataset.type === 'all';
+btn.classList.toggle('active', isAll);
+btn.setAttribute('aria-selected', String(isAll));
 });
 
 document.querySelectorAll('.brand-logo-tile').forEach(tile => tile.classList.remove('active'));
@@ -95,7 +115,7 @@ userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
 if (btn) {
 btn.classList.add('active');
 btn.innerHTML = `
-<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V1h-2v2.06C6.83 3.52 3.52 6.83 3.06 11H1v2h2.06c.46 4.17 3.77 7.48 7.94 7.94V23h2v-2.06c4.17-.46 7.48-3.77 7.94-7.94H23v-2h-2.06zM12 19c-3.87 0-7-7.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
 </svg>
 <span>Near Me ✓</span>`;
@@ -122,7 +142,7 @@ if (btn) {
 btn.innerHTML = '<span>Location off</span>';
 setTimeout(() => {
 btn.innerHTML = `
-<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V1h-2v2.06C6.83 3.52 3.52 6.83 3.06 11H1v2h2.06c.46 4.17 3.77 7.48 7.94 7.94V23h2v-2.06c4.17-.46 7.48-3.77 7.94-7.94H23v-2h-2.06zM12 19c-3.87 0-7-7.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
 </svg>
 <span>Near Me</span>`;
@@ -145,10 +165,12 @@ resultsList.style.display = 'none';
 dirPanel.style.display = 'block';
 
 const sidebar = document.getElementById('dealer-sidebar');
+const toggleBtn = document.getElementById('sidebar-toggle');
 const label = document.getElementById('toggle-label');
 if (sidebar && sidebar.classList.contains('collapsed')) {
 sidebar.classList.remove('collapsed');
 if (label) label.innerText = 'View Map';
+if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
 }
 
 dirPanel.innerHTML = `
@@ -417,10 +439,12 @@ map.setZoom(14);
 // Auto-collapse drawer on mobile so the map and InfoWindow are immediately visible
 if (window.innerWidth <= 768) {
 const sidebar = document.getElementById('dealer-sidebar');
+const toggleBtn = document.getElementById('sidebar-toggle');
 const label = document.getElementById('toggle-label');
 if (sidebar && !sidebar.classList.contains('collapsed')) {
 sidebar.classList.add('collapsed');
 if (label) label.innerText = 'View Listings';
+if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
 }
 }
 }
@@ -431,7 +455,7 @@ const brandSelect = document.getElementById('brandSelectFilter');
 const citySelect = document.getElementById('citySelectFilter');
 const brandFlyoutContainer = document.getElementById('brand-logos-container');
 
-const brandMap = new Map(); // brandName -> brandLogoUrl
+const brandMap = new Map();
 const citySet = new Set();
 
 locations.forEach(loc => {
@@ -459,7 +483,6 @@ brandSelect.appendChild(opt);
 });
 brandSelect.addEventListener('change', () => {
 applyFilters();
-// Sync flyout active tile
 const selVal = brandSelect.value.toLowerCase();
 document.querySelectorAll('.brand-logo-tile').forEach(tile => {
 tile.classList.toggle('active', tile.dataset.brand.toLowerCase() === selVal);
@@ -486,14 +509,12 @@ const sortedBrands = Array.from(brandMap.keys()).sort();
 
 sortedBrands.forEach(brand => {
 const logoUrl = brandMap.get(brand);
-if (!logoUrl) return; // Skip brands without a logo
+if (!logoUrl) return;
 
 const tile = document.createElement('div');
 tile.className = 'brand-logo-tile';
 tile.dataset.brand = brand;
-tile.innerHTML = `
-<img src="${logoUrl}" alt="${brand}" loading="lazy">
-`;
+tile.innerHTML = `<img src="${logoUrl}" alt="${brand}" loading="lazy">`;
 
 tile.addEventListener('click', () => {
 const isActive = tile.classList.contains('active');
@@ -529,17 +550,19 @@ if (countCollision) countCollision.innerText = collisionCount;
 
 // Setup Event Listeners
 function setupEventListeners() {
-// Search input
 const searchInput = document.getElementById('dealer-places-search-bar');
 if (searchInput) {
 searchInput.addEventListener('input', applyFilters);
 }
 
-// Segmented Type Buttons (All / Dealerships / Collision)
 document.querySelectorAll('.seg-btn').forEach(btn => {
 btn.addEventListener('click', () => {
-document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+document.querySelectorAll('.seg-btn').forEach(b => {
+b.classList.remove('active');
+b.setAttribute('aria-selected', 'false');
+});
 btn.classList.add('active');
+btn.setAttribute('aria-selected', 'true');
 currentFacilityType = btn.dataset.type;
 applyFilters();
 });
@@ -553,7 +576,9 @@ if (!mapCanvas) return;
 
 if (window.innerWidth > 768) {
 const flyout = document.getElementById('brand-flyout-panel');
+const flyoutBtn = document.querySelector('.banner-brand-flyout-btn');
 if (flyout) flyout.classList.add('open');
+if (flyoutBtn) flyoutBtn.setAttribute('aria-expanded', 'true');
 }
 
 // Initialize Map
@@ -568,11 +593,16 @@ styles: [
 ]
 });
 
-// Fetch Master JSON
+// Fetch Master JSON with Loader Toggle
+setDealerLoading(true);
 try {
 const res = await fetch(DEALERSHIPS_DATA_URL);
 if (!res.ok) throw new Error(`HTTP error ${res.status}`);
 locations = await res.json();
+
+populateFilterControls();
+renderDealerListAndMarkers();
+setupEventListeners();
 } catch (err) {
 console.error("Failed to load dealership locations JSON from GitHub:", err);
 const container = document.getElementById('dealer-results-list');
@@ -580,17 +610,13 @@ if (container) {
 container.innerHTML = `
 <div style="padding:24px; text-align:center; color:#c00;">
 <p><strong>Unable to load locations directory.</strong></p>
-<p style="font-size:12px; color:#666; margin-top:6px;">Please ensure dealerships.json is accessible at ${DEALERSHIPS_DATA_URL}</p>
+<p style="font-size:12px; color:#666; margin-top:6px;">Please ensure dealership-locations.json is accessible at ${DEALERSHIPS_DATA_URL}</p>
 </div>
 `;
 }
-return;
+} finally {
+setDealerLoading(false);
 }
-
-// Setup DOM and Markers
-populateFilterControls();
-renderDealerListAndMarkers();
-setupEventListeners();
 }
 
 // Fire on DOM load or Google Maps callback
