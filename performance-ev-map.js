@@ -89,7 +89,7 @@ if (ev_InfoWindow) ev_InfoWindow.close();
 window.triggerNearbySearch = function(lat, lng) {
 if (!ev_Map) return;
 ev_Map.setCenter({ lat: lat, lng: lng });
-ev_Map.setZoom(15);
+ev_Map.setZoom(14);
 };
 
 window.clearRoute = function() {
