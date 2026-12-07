@@ -17,7 +17,11 @@ const resultsList = document.getElementById('dealer-results-list');
 
 if (loader) {
 loader.classList.toggle('is-hidden', !isLoading);
-loader.style.display = isLoading ? 'flex' : 'none';
+if (isLoading) {
+loader.style.setProperty('display', 'flex', 'important');
+} else {
+loader.style.setProperty('display', 'none', 'important');
+}
 }
 if (resultsList) {
 resultsList.setAttribute('aria-busy', String(isLoading));
@@ -386,6 +390,7 @@ bounds.extend(marker.getPosition());
 if (map && markers.length > 0) {
 map.fitBounds(bounds);
 }
+setDealerLoading(false);
 }
 
 function selectDealership(index) {
