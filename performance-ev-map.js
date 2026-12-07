@@ -3,6 +3,19 @@ let ev_Map, ev_InfoWindow, directionsService, directionsRenderer;
 let ev_Markers = [];
 let isPanning = false;
 
+
+function setEVLoading(isLoading) {
+const loader = document.getElementById('ev-results-loader');
+const resultsList = document.getElementById('ev-results-list');
+
+if (loader) {
+loader.classList.toggle('is-hidden', !isLoading);
+}
+if (resultsList) {
+resultsList.setAttribute('aria-busy', String(isLoading));
+}
+}
+
 const PAG_COLORS = {
 blue: '#0668B3',
 darkBlue: '#04487D',
@@ -16,23 +29,26 @@ gold: '#FFC20E'
 };
 
 // Discrete Geographic Sectors to force independent 20-result queries across regions
-// Expanded & overlapping sectors to eliminate coverage gaps along the QEW/403/401 corridors
 const REGIONAL_SECTORS = [
 {
-name: "Peel (Brampton / North Mississauga)",
-bounds: { north: 43.830, south: 43.580, west: -79.850, east: -79.560 }
+name: "Peel & Caledon (Brampton / Mississauga / Bolton)",
+bounds: { north: 43.920, south: 43.550, west: -79.880, east: -79.560 }
 },
 {
-name: "Halton (Oakville / Milton / South Mississauga)",
-bounds: { north: 43.580, south: 43.370, west: -79.950, east: -79.580 }
+name: "Toronto & Durham (North York / Bowmanville)",
+bounds: { north: 43.960, south: 43.630, west: -79.560, east: -78.600 }
 },
 {
-name: "Hamilton / Burlington / Grimsby Gateway",
-bounds: { north: 43.430, south: 43.150, west: -80.050, east: -79.500 }
+name: "Halton, Hamilton & Brantford (Oakville / Burlington / Grimsby)",
+bounds: { north: 43.550, south: 43.100, west: -80.350, east: -79.500 }
 },
 {
 name: "North Niagara (Lincoln / St. Catharines / Niagara Falls)",
 bounds: { north: 43.280, south: 43.140, west: -79.550, east: -78.980 }
+},
+{
+name: "Dufferin & Muskoka (Orangeville / Huntsville)",
+bounds: { north: 45.400, south: 43.880, west: -80.200, east: -79.100 }
 }
 ];
 
@@ -304,14 +320,20 @@ locationRestriction: bounds,
 maxResultCount: 20
 };
 
+setEVLoading(true);
 try {
 const { places } = await Place.searchByText(request);
 renderUI(places || [], AdvancedMarkerElement);
-} catch (e) { console.error("Search failed:", e); }
-return;
+} catch (e) {
+console.error("Search failed:", e);
+} finally {
+setEVLoading(false);
 }
+return;
+} // <-- Closing brace fixed here
 
-// 2. Zoomed Out (Regional View): 3 Parallel Sector-Restricted Queries (Loads up to 60 stations)
+// 2. Zoomed Out (Regional View): Parallel Sector-Restricted Queries
+setEVLoading(true);
 try {
 const sectorPromises = REGIONAL_SECTORS.map(sector => {
 return Place.searchByText({
@@ -340,6 +362,8 @@ allPlaces.push(place);
 renderUI(allPlaces, AdvancedMarkerElement);
 } catch (e) {
 console.error("Multi-sector search failed:", e);
+} finally {
+setEVLoading(false);
 }
 }
 
