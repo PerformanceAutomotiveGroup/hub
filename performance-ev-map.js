@@ -3,13 +3,13 @@ let ev_Map, ev_InfoWindow, directionsService, directionsRenderer;
 let ev_Markers = [];
 let isPanning = false;
 
-
 function setEVLoading(isLoading) {
 const loader = document.getElementById('ev-results-loader');
 const resultsList = document.getElementById('ev-results-list');
 
 if (loader) {
 loader.classList.toggle('is-hidden', !isLoading);
+loader.style.display = isLoading ? 'flex' : 'none';
 }
 if (resultsList) {
 resultsList.setAttribute('aria-busy', String(isLoading));
@@ -28,7 +28,7 @@ webGreen: '#1E923C',
 gold: '#FFC20E'
 };
 
-// Discrete Geographic Sectors to force independent 20-result queries across regions
+// Discrete Geographic Sectors covering all Performance Auto Group markets across Ontario
 const REGIONAL_SECTORS = [
 {
 name: "Peel & Caledon (Brampton / Mississauga / Bolton)",
@@ -55,11 +55,11 @@ bounds: { north: 45.400, south: 43.880, west: -80.200, east: -79.100 }
 function formatConnector(type) {
 if (!type) return "Unknown";
 const cleanType = type.replace('EV_CONNECTOR_TYPE_', '');
-const types = { 
-'J1772': 'J1772', 
-'CCS_COMBO_1': 'CCS', 
+const types = {
+'J1772': 'J1772',
+'CCS_COMBO_1': 'CCS',
 'CCS_COMBO_2': 'CCS2',
-'CHADEMO': 'CHAdeMO', 
+'CHADEMO': 'CHAdeMO',
 'TESLA': 'Tesla',
 'NACS': 'NACS (Tesla)',
 'TYPE_2': 'Type 2',
@@ -68,17 +68,14 @@ const types = {
 return types[cleanType] || cleanType.replace(/_/g, ' ');
 }
 
-// Custom #2c68b5 SVG pin
+// Custom SVG pin
 function createCustomEVIcon() {
 const pin = document.createElement('div');
 pin.className = 'custom-ev-pin';
 pin.innerHTML = `
 <svg width="22" height="30" viewBox="0 0 34 42" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); cursor: pointer;">
-<!-- Outer Pin Body -->
 <path d="M17 41C17 41 32 26.5 32 16.5C32 7.3873 25.2843 0 17 0C8.71573 0 2 7.3873 2 16.5C2 26.5 17 41 17 41Z" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
-<!-- Inner Circular Badge -->
 <circle cx="17" cy="16.5" r="14" fill="#ffc20e" stroke="#ffffff" stroke-width="2"/>
-<!-- White Lightning Bolt -->
 <path d="M17.5 9.5L13 16.5H16.5L15.5 22.5L21.5 15H17.5L18.5 9.5H17.5Z" fill="#ffffff"/>
 </svg>
 `;
@@ -91,8 +88,8 @@ if (ev_InfoWindow) ev_InfoWindow.close();
 
 window.triggerNearbySearch = function(lat, lng) {
 if (!ev_Map) return;
-ev_Map.setCenter({lat: lat, lng: lng});
-ev_Map.setZoom(15); 
+ev_Map.setCenter({ lat: lat, lng: lng });
+ev_Map.setZoom(15);
 };
 
 window.clearRoute = function() {
@@ -117,7 +114,7 @@ if (resultsList) {
 resultsList.style.display = 'block';
 }
 if (title) {
-title.innerText = 'EV STATIONS';
+title.innerText = 'Ontario EV Charging Station Map';
 }
 };
 
@@ -137,14 +134,14 @@ return;
 
 navigator.geolocation.getCurrentPosition(
 (position) => {
-const origin = { 
-lat: position.coords.latitude, 
-lng: position.coords.longitude 
+const origin = {
+lat: position.coords.latitude,
+lng: position.coords.longitude
 };
 
-const destination = { 
-lat: parseFloat(destLat), 
-lng: parseFloat(destLng) 
+const destination = {
+lat: parseFloat(destLat),
+lng: parseFloat(destLng)
 };
 
 directionsService.route({
@@ -208,7 +205,7 @@ alert("Unable to find a driving route: " + status);
 });
 },
 (error) => {
-switch(error.code) {
+switch (error.code) {
 case error.PERMISSION_DENIED:
 alert(
 "Location access was blocked.\n\n" +
@@ -252,10 +249,10 @@ google.maps.importLibrary("places"),
 google.maps.importLibrary("marker")
 ]);
 
-// Framing the Golden Horseshoe corridor (Brampton, Mississauga, Hamilton, Niagara)
+// Framing Ontario dealership regions (GTA, Durham, Peel, Halton, Hamilton, Brantford, Niagara & Muskoka)
 ev_Map = new Map(mapCanvas, {
-center: { lat: 43.420, lng: -79.460 }, 
-zoom: 9.2,
+center: { lat: 43.850, lng: -79.450 },
+zoom: 7.8,
 mapId: "e9da2b0d1db902e558a4a8df",
 mapTypeControl: false,
 streetViewControl: false,
@@ -265,8 +262,7 @@ fullscreenControl: true
 const searchBar = document.getElementById("ev-places-search-bar");
 if (searchBar) {
 const autocomplete = new google.maps.places.Autocomplete(searchBar, {
-// Restriction and formatting: Standard addresses only
-types: ['geocode'], 
+types: ['geocode'],
 fields: ['geometry', 'formatted_address']
 });
 
@@ -278,13 +274,13 @@ if (!place.geometry || !place.geometry.location) {
 console.warn("Location selected is unavailable for routing.");
 return;
 }
-isPanning = true; 
+isPanning = true;
 if (ev_InfoWindow) ev_InfoWindow.close();
 ev_Map.panTo(place.geometry.location);
-ev_Map.setZoom(14); 
-window.clearRoute(); 
+ev_Map.setZoom(14);
+window.clearRoute();
 });
-}    
+}
 
 directionsService = new google.maps.DirectionsService();
 directionsRenderer = new google.maps.DirectionsRenderer({
@@ -299,10 +295,16 @@ zIndex: 999
 ev_InfoWindow = new google.maps.InfoWindow();
 
 ev_Map.addListener("idle", async () => {
-if (isPanning) { isPanning = false; return; }
+if (isPanning) {
+isPanning = false;
+return;
+}
 fetchStations(Place, AdvancedMarkerElement);
 });
-} catch (err) { console.error("Initialization Error", err); }
+} catch (err) {
+console.error("Initialization Error", err);
+setEVLoading(false);
+}
 }
 
 async function fetchStations(Place, AdvancedMarkerElement) {
@@ -330,7 +332,7 @@ console.error("Search failed:", e);
 setEVLoading(false);
 }
 return;
-} // <-- Closing brace fixed here
+}
 
 // 2. Zoomed Out (Regional View): Parallel Sector-Restricted Queries
 setEVLoading(true);
@@ -386,7 +388,7 @@ map: ev_Map,
 position: place.location,
 title: place.displayName,
 content: pinElement,
-gmpClickable: true 
+gmpClickable: true
 });
 ev_Markers.push(marker);
 
@@ -402,18 +404,16 @@ let sidebarPlugs = '';
 sidebarPlugs += `<div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; margin-top:8px;"><span style="color:#2c68b5; display:inline-flex; align-items:center; gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="#FFC20E"><path d="M13 2L4.5 13.5H11.5L10 22L19.5 9.5H13.5L15 2H13Z"/></svg>${formatConnector(agg.type)}</span><span style="background:#f1f3f4; padding:0 8px; border-radius:4px;">0/${agg.count || 1}</span></div>`;
 });
 
-// Card without star ranking
 card.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:start;"><div style="width:78%"><h5 style="margin:0; font-size:16px; font-weight:500; color:#202124;">${place.displayName}</h5><p style="margin:4px 0; font-size:13px; color:#70757a;">${addr}</p>${sidebarPlugs}</div><div style="text-align:center; color:#2c68b5; font-size:11px;" onclick="event.stopPropagation(); window.calculateRoute(${place.location.lat()}, ${place.location.lng()})"><div style="width:34px; height:34px; border-radius:50%; background:#e1f5fe; display:flex; align-items:center; justify-content:center; margin:0 auto; color:#2c68b5;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2c68b5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19V9a2 2 0 0 1 2-2h8"/><polyline points="15 3 19 7 15 11"/><circle cx="9" cy="19" r="1.5" fill="#2c68b5"/></svg></div>Directions</div></div>`;
 
 const select = (e) => {
 if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
-isPanning = true; 
+isPanning = true;
 ev_Map.panTo(place.location);
 
-const photoUrl = place.photos && place.photos.length > 0 ? place.photos[0].getURI({maxWidth: 400}) : '';
+const photoUrl = place.photos && place.photos.length > 0 ? place.photos[0].getURI({ maxWidth: 400 }) : '';
 const aboutText = place.editorialSummary || "Electric vehicle charging station providing reliable power services.";
 
-// InfoWindow popup with custom SVG action icons
 const infoHtml = `
 <div style="width:230px; font-family:Roboto, Arial; background:#fff; border-radius:12px; overflow:hidden; position:relative;">
 ${photoUrl ? `<div style="width:100%; height:140px; background:url('${photoUrl}') center/cover no-repeat;"></div>` : ''}
